@@ -1,0 +1,2037 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Channel Archive Ranker</title>
+  <style>
+    :root {
+      --bg: #f5f7fa;
+      --surface: #ffffff;
+      --surface-2: #eef2f6;
+      --text: #14181f;
+      --text-muted: #5a6577;
+      --border: #d8dee6;
+      --accent: #e53935;
+      --accent-soft: #fdeaea;
+      --primary: #2563eb;
+      --primary-soft: #e8f0fe;
+      --ok: #16a34a;
+      --ok-soft: #e8f8ee;
+      --warn: #b45309;
+      --warn-soft: #fef3c7;
+      --warn-border: #fcd34d;
+      --live: #dc2626;
+      --live-soft: #fee2e2;
+      --short: #7c3aed;
+      --short-soft: #ede9fe;
+      --video: #475569;
+      --video-soft: #e2e8f0;
+      --shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+      --radius: 12px;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #0f1318;
+      --surface: #171c24;
+      --surface-2: #222936;
+      --text: #eef2f6;
+      --text-muted: #9aa5b4;
+      --border: #2c3544;
+      --accent: #f87171;
+      --accent-soft: rgba(248, 113, 113, 0.16);
+      --primary: #60a5fa;
+      --primary-soft: rgba(96, 165, 250, 0.16);
+      --ok: #4ade80;
+      --ok-soft: rgba(74, 222, 128, 0.16);
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, 0.12);
+      --warn-border: rgba(251, 191, 36, 0.35);
+      --live: #f87171;
+      --live-soft: rgba(248, 113, 113, 0.18);
+      --short: #a78bfa;
+      --short-soft: rgba(167, 139, 250, 0.18);
+      --video: #cbd5e1;
+      --video-soft: rgba(148, 163, 184, 0.18);
+      --shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding-bottom: 72px;
+    }
+
+    a { color: inherit; text-decoration: none; }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 16px;
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 0;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 16px;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    .brand-badge.has-icon {
+      border-radius: 50%;
+      background: transparent;
+    }
+    .brand-badge img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .brand-text { min-width: 0; }
+    .brand h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .brand p { margin: 0; font-size: 11.5px; color: var(--text-muted); }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    select.channel-switcher {
+      font: inherit;
+      font-size: 13px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      max-width: 220px;
+    }
+
+    button {
+      font: inherit;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 13px;
+      transition: background 0.15s, border-color 0.15s;
+      white-space: nowrap;
+    }
+
+    button:hover { background: var(--surface-2); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    button.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    button.primary:hover { filter: brightness(0.95); }
+
+    button.accent {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    button.active {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    button.danger-ghost {
+      color: var(--accent);
+      border-color: var(--border);
+    }
+
+    .controls {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 0;
+    }
+
+    .control-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .control-row:last-child { margin-bottom: 0; }
+
+    .tab-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .year-scroll {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: 2px;
+      width: 100%;
+    }
+
+    .tab-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-right: 2px;
+      flex-shrink: 0;
+    }
+
+    .year-tab {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 78px;
+      padding: 6px 10px;
+      gap: 3px;
+      flex-shrink: 0;
+    }
+
+    .year-tab .yr-title { font-size: 13px; font-weight: 700; }
+    .year-tab .yr-meta { font-size: 11px; color: var(--text-muted); }
+    .year-tab.active .yr-meta { color: var(--primary); }
+
+    .mini-bar {
+      width: 100%;
+      height: 4px;
+      background: var(--surface-2);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .mini-bar > span {
+      display: block;
+      height: 100%;
+      background: var(--ok);
+    }
+
+    .summary-bar {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin: 14px 0 12px;
+      padding: 12px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      font-size: 13px;
+    }
+
+    .summary-details {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .summary-main { font-weight: 700; color: var(--text); }
+    .summary-sub { font-size: 12px; color: var(--text-muted); }
+
+    .summary-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .month-section { margin-bottom: 24px; }
+
+    .month-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .month-header h2 { margin: 0; font-size: 16px; font-weight: 700; }
+    .month-header .month-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow);
+      transition: opacity 0.15s, border-color 0.15s;
+    }
+
+    .card.watched { opacity: 0.68; border-color: var(--ok); }
+
+    .thumb {
+      position: relative;
+      aspect-ratio: 16 / 9;
+      background: linear-gradient(135deg, #2563eb22, #e5393522);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .rank-badge {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      background: rgba(15, 23, 42, 0.82);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    .duration-badge {
+      position: absolute;
+      bottom: 8px;
+      right: 8px;
+      background: rgba(15, 23, 42, 0.85);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .card-body {
+      padding: 10px 12px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+    }
+
+    .badges-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .type-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 99px;
+    }
+
+    .type-video { background: var(--video-soft); color: var(--video); }
+    .type-live  { background: var(--live-soft);  color: var(--live); }
+    .type-short { background: var(--short-soft); color: var(--short); }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 600;
+      margin: 0;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .card-title a:hover { color: var(--primary); text-decoration: underline; }
+    .card-meta { font-size: 12px; color: var(--text-muted); margin-top: auto; }
+
+    .card-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .card-actions button { flex: 1; padding: 8px; font-size: 12.5px; }
+
+    .card-actions button.is-watched {
+      background: var(--ok-soft);
+      border-color: var(--ok);
+      color: var(--ok);
+      font-weight: 600;
+    }
+
+    .card-actions button.is-queued {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 16px;
+      color: var(--text-muted);
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+    }
+
+    .queue-bar {
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      z-index: 30;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+      border-radius: 999px;
+      padding: 8px 12px 8px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      height: 100vh;
+      height: 100dvh;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: max(16px, env(safe-area-inset-top)) 12px max(16px, env(safe-area-inset-bottom));
+      z-index: 50;
+      overflow-y: auto;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 640px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.25);
+      max-height: calc(100vh - 32px);
+      max-height: calc(100dvh - 32px);
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      margin: auto;
+    }
+
+    .modal h3 { margin: 0 0 10px; font-size: 16px; }
+    .modal p { margin: 0 0 10px; font-size: 13px; color: var(--text-muted); }
+
+    .modal-tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .field { margin-bottom: 12px; }
+
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .field input[type="text"],
+    .field input[type="password"],
+    .field input[type="date"],
+    .field select {
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font: inherit;
+      font-size: 13px;
+    }
+
+    .field select:disabled {
+      opacity: 0.5;
+      background: var(--surface-2);
+      cursor: not-allowed;
+    }
+
+    .field-hint {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .quota-box {
+      background: var(--primary-soft);
+      border: 1px solid var(--primary);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12px;
+      margin-top: 8px;
+    }
+
+    .date-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .note-box {
+      background: var(--warn-soft);
+      border: 1px solid var(--warn-border);
+      color: var(--warn);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12px;
+      line-height: 1.5;
+      margin-top: 6px;
+    }
+
+    .guide-details {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      margin-bottom: 12px;
+      font-size: 12.5px;
+    }
+
+    .guide-details summary {
+      cursor: pointer;
+      font-weight: 700;
+      color: var(--primary);
+      user-select: none;
+    }
+
+    .guide-body {
+      margin-top: 10px;
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    .guide-body pre {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11.5px;
+      margin: 6px 0;
+    }
+
+    .helper-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+      align-items: center;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+
+    .status-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12px;
+      color: var(--text);
+      margin-bottom: 12px;
+      display: none;
+    }
+
+    .status-box.show { display: block; }
+
+    textarea {
+      width: 100%;
+      min-height: 150px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      margin-bottom: 12px;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 70px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #14181f;
+      color: #fff;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      z-index: 60;
+      max-width: 90vw;
+      text-align: center;
+    }
+
+    .toast.show { opacity: 1; }
+
+    /* スマホ向け調整 */
+    @media (max-width: 640px) {
+      .container { padding: 0 12px; }
+      .header-actions { width: 100%; }
+      select.channel-switcher { flex: 1 1 100%; max-width: none; }
+      .header-actions button { flex: 1 1 auto; font-size: 12px; padding: 7px 8px; }
+      .date-grid { grid-template-columns: 1fr; }
+      .grid { grid-template-columns: 1fr; gap: 12px; }
+      .control-row { gap: 8px; }
+      .tab-group button { font-size: 12px; padding: 6px 9px; }
+      .month-header .month-meta { text-align: left; }
+      .queue-bar {
+        left: 12px;
+        right: 12px;
+        bottom: 12px;
+        justify-content: space-between;
+        border-radius: 12px;
+      }
+      .summary-actions { width: 100%; }
+      .summary-actions button { flex: 1; font-size: 12px; }
+      .modal { padding: 14px; }
+      .modal-footer button { flex: 1 1 auto; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container">
+      <div class="header-top">
+        <div class="brand">
+          <div class="brand-badge" id="brandBadge">▶</div>
+          <div class="brand-text">
+            <h1 id="channelName">Tech Archive Lab</h1>
+            <p id="channelMeta">1ヶ月ごとの再生数ランキング視聴管理</p>
+          </div>
+        </div>
+        <div class="header-actions">
+          <select id="channelSwitcher" class="channel-switcher" aria-label="保存済みチャンネル切替"></select>
+          <button id="themeToggle" type="button">ダーク</button>
+          <button id="openUnwatchedPlaylist" type="button" class="accent">未視聴を再生</button>
+          <button id="openImportBtn" type="button">チャンネル / 取得</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <section class="controls">
+    <div class="container">
+      <div class="control-row">
+        <div class="year-scroll" id="yearTabs">
+          <span class="tab-label">年:</span>
+        </div>
+      </div>
+      <div class="control-row">
+        <div class="tab-group" id="tierTabs">
+          <span class="tab-label">順位:</span>
+          <button type="button" data-tier="1-4" class="active">1〜4位</button>
+          <button type="button" data-tier="5-8">5〜8位</button>
+          <button type="button" data-tier="9-12">9〜12位</button>
+        </div>
+        <div class="tab-group" id="typeTabs">
+          <span class="tab-label">種別:</span>
+          <button type="button" data-type="all" class="active">すべて</button>
+          <button type="button" data-type="video">通常</button>
+          <button type="button" data-type="live">ライブ/プレミア</button>
+          <button type="button" data-type="short">ショート</button>
+        </div>
+      </div>
+      <div class="control-row">
+        <div class="tab-group" id="durationTabs">
+          <span class="tab-label">長さ:</span>
+          <button type="button" data-dur="all" class="active">すべて</button>
+          <button type="button" data-dur="0-180">〜3分</button>
+          <button type="button" data-dur="180-900">3〜15分</button>
+          <button type="button" data-dur="900-3600">15〜60分</button>
+          <button type="button" data-dur="3600-">60分〜</button>
+        </div>
+      </div>
+      <div class="control-row">
+        <div class="tab-group" id="timeOrderTabs">
+          <span class="tab-label">年・月:</span>
+          <button type="button" data-order="asc" class="active">古い順</button>
+          <button type="button" data-order="desc">新しい順</button>
+        </div>
+        <div class="tab-group" id="sortModeTabs">
+          <span class="tab-label">月内:</span>
+          <button type="button" data-sort="date" class="active">投稿順</button>
+          <button type="button" data-sort="rank">順位順</button>
+        </div>
+        <div class="tab-group">
+          <button id="unwatchedOnlyBtn" type="button">未視聴のみ表示</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main class="container">
+    <div class="summary-bar">
+      <div class="summary-details">
+        <div class="summary-main" id="summaryMain">読み込み中...</div>
+        <div class="summary-sub" id="summarySub"></div>
+      </div>
+      <div class="summary-actions">
+        <button id="diffUpdateBtn" type="button">差分更新（新着取得）</button>
+        <button id="exportJsonBtn" type="button">JSONエクスポート</button>
+        <button id="resetWatchedYear" type="button">視聴済みリセット</button>
+      </div>
+    </div>
+    <div id="content"></div>
+  </main>
+
+  <div class="queue-bar" id="queueBar" style="display:none;">
+    <span>リスト: <strong id="queueCount">0</strong>本</span>
+    <div style="display:flex; gap:6px;">
+      <button id="openQueuePlaylist" type="button" class="primary">YouTubeで再生</button>
+      <button id="clearQueue" type="button">クリア</button>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="importModal">
+    <div class="modal">
+      <h3>チャンネル切替 / データ取得・管理</h3>
+      <div class="modal-tabs" id="modalTabs">
+        <button type="button" data-panel="apiPanel" class="active">YouTube API取得</button>
+        <button type="button" data-panel="jsonPanel">JSON読込 / 書出</button>
+      </div>
+
+      <div id="apiPanel">
+        <p>YouTube Data API v3 のAPIキーと、<code>@ハンドル</code>・チャンネルURL・チャンネルID（<code>UC...</code>）・チャンネル名のいずれかを入力すると、動画一覧を自動取得して保存済みリストに追加します。</p>
+        <div class="field">
+          <label for="apiKeyInput">YouTube Data API キー</label>
+          <input id="apiKeyInput" type="password" placeholder="AIza..." autocomplete="off" />
+        </div>
+        <div class="checkbox-row">
+          <input id="saveApiKey" type="checkbox" checked />
+          <label for="saveApiKey" style="margin:0; font-weight:400;">APIキーをこのブラウザ（localStorage）に保存する</label>
+        </div>
+        <div class="field">
+          <label for="channelQueryInput">チャンネル（@ハンドル / URL / チャンネルID / チャンネル名）</label>
+          <input id="channelQueryInput" type="text" placeholder="例: @GoogleJapan または https://www.youtube.com/@GoogleJapan" />
+        </div>
+        <div class="field">
+          <label for="maxVideosSelect">取得件数の上限</label>
+          <select id="maxVideosSelect">
+            <option value="200">最新 200本（テスト向け・低消費）</option>
+            <option value="500" selected>最新 500本（おすすめ）</option>
+            <option value="1500">最新 1,500本</option>
+            <option value="0">上限なし（全件）</option>
+          </select>
+          <div class="field-hint" id="maxVideosHint">期間を入力すると自動で無効（期間内の全件取得）になります。</div>
+        </div>
+        <div class="field">
+          <label>期間指定（任意・空欄なら指定なし）</label>
+          <div class="date-grid">
+            <div>
+              <label for="dateFromInput" style="font-weight:400; color:var(--text-muted);">開始日（From）</label>
+              <input id="dateFromInput" type="date" />
+            </div>
+            <div>
+              <label for="dateToInput" style="font-weight:400; color:var(--text-muted);">終了日（To）</label>
+              <input id="dateToInput" type="date" />
+            </div>
+          </div>
+          <div class="quota-box" id="quotaEstimateBox">消費クオータ目安を計算中...</div>
+          <div class="note-box">
+            <strong>クオータ消費の注意：</strong>YouTube Data APIの仕様上、アップロード動画一覧は「新しい順」でしか取得できません。そのため<strong>過去の期間だけを指定する場合でも、最新からその期間に到達するまでのページ一覧（<code>playlistItems.list</code>）をスキップしながら遡る必要があり、通常よりクオータを多く消費します。</strong>
+          </div>
+        </div>
+        <div id="apiStatus" class="status-box"></div>
+        <div class="modal-footer">
+          <button id="deleteChannelBtn" type="button" class="danger-ghost">表示中チャンネルを削除</button>
+          <button id="closeImportBtnApi" type="button">閉じる</button>
+          <button id="fetchApiBtn" type="button" class="primary">APIから取得して保存</button>
+        </div>
+      </div>
+
+      <div id="jsonPanel" style="display:none;">
+        <p>動画配列JSON、または本アプリでエクスポートしたバックアップJSONを読み込めます。</p>
+        <div class="helper-row">
+          <button id="downloadPyBtn" type="button">fetch_yt.py をダウンロード</button>
+          <button id="copyPyBtn" type="button">Pythonコードをコピー</button>
+          <button id="exportJsonModalBtn" type="button">現在のデータを保存(.json)</button>
+        </div>
+
+        <details class="guide-details">
+          <summary>参考コードを表示（fetch_yt.py）</summary>
+          <div class="guide-body">
+            <pre id="pyCodePreview"></pre>
+          </div>
+        </details>
+
+        <textarea id="jsonInput" placeholder='[{"id":"dQw4w9WgXcQ","title":"動画タイトル","publishedAt":"2023-05-12T10:00:00Z","views":125000,"durationSec":620,"type":"video"}]'></textarea>
+        <div class="modal-footer">
+          <button id="loadSampleBtn" type="button">サンプルを追加</button>
+          <button id="closeImportBtn" type="button">閉じる</button>
+          <button id="applyImportBtn" type="button" class="primary">読み込む</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEYS = {
+        theme: "car_theme_v1",
+        watched: "car_watched_v1",
+        queue: "car_queue_v1",
+        channels: "car_channels_v2",
+        activeChannelId: "car_active_channel_v2",
+        legacyChannel: "car_channel_v1",
+        apiKey: "car_api_key_v1"
+      };
+
+      const TIERS = {
+        "1-4": [0, 4],
+        "5-8": [4, 8],
+        "9-12": [8, 12]
+      };
+
+      const FETCH_YT_PY = `import json
+import urllib.parse
+import urllib.request
+
+# ===== ここを書き換える =====
+API_KEY = "AIzaSyここにAPIキーを貼る"
+HANDLE_OR_ID = "@GoogleJapan"  # @ハンドル または UCから始まるチャンネルID
+MAX_VIDEOS = 500               # 0にすると全件取得
+# ===========================
+
+def api_get(url):
+    with urllib.request.urlopen(url) as res:
+        return json.loads(res.read().decode("utf-8"))
+
+def get_channel(api_key, target):
+    params = {"part": "snippet,contentDetails", "key": api_key}
+    if target.startswith("UC") and len(target) >= 20:
+        params["id"] = target
+    else:
+        params["forHandle"] = target if target.startswith("@") else "@" + target
+    url = "https://www.googleapis.com/youtube/v3/channels?" + urllib.parse.urlencode(params)
+    data = api_get(url)
+    if not data.get("items"):
+        raise RuntimeError("チャンネルが見つかりませんでした。")
+    return data["items"][0]
+
+def main():
+    ch = get_channel(API_KEY, HANDLE_OR_ID)
+    channel_name = ch["snippet"]["title"]
+    channel_id = ch["id"]
+    thumbs = ch["snippet"].get("thumbnails", {})
+    channel_thumb = (thumbs.get("default") or thumbs.get("medium") or thumbs.get("high") or {}).get("url", "")
+    uploads_id = ch["contentDetails"]["relatedPlaylists"]["uploads"]
+
+    video_ids = []
+    page_token = ""
+    while True:
+        params = {
+            "part": "contentDetails",
+            "maxResults": 50,
+            "playlistId": uploads_id,
+            "key": API_KEY,
+        }
+        if page_token:
+            params["pageToken"] = page_token
+        url = "https://www.googleapis.com/youtube/v3/playlistItems?" + urllib.parse.urlencode(params)
+        data = api_get(url)
+        for item in data.get("items", []):
+            vid = item.get("contentDetails", {}).get("videoId")
+            if vid:
+                video_ids.append(vid)
+        print(f"ID収集中: {len(video_ids)}件")
+        if MAX_VIDEOS > 0 and len(video_ids) >= MAX_VIDEOS:
+            video_ids = video_ids[:MAX_VIDEOS]
+            break
+        page_token = data.get("nextPageToken", "")
+        if not page_token:
+            break
+
+    items = []
+    for i in range(0, len(video_ids), 50):
+        chunk = video_ids[i:i+50]
+        params = {
+            "part": "snippet,statistics,contentDetails,liveStreamingDetails",
+            "id": ",".join(chunk),
+            "key": API_KEY,
+        }
+        url = "https://www.googleapis.com/youtube/v3/videos?" + urllib.parse.urlencode(params)
+        data = api_get(url)
+        items.extend(data.get("items", []))
+        print(f"詳細取得中: {len(items)} / {len(video_ids)}件")
+
+    output = {
+        "channelId": channel_id,
+        "channelName": channel_name,
+        "channelThumb": channel_thumb,
+        "videos": items
+    }
+    out_file = "youtube_videos.json"
+    with open(out_file, "w", encoding="utf-8") as f:
+        json.dump(output, f, ensure_ascii=False, indent=2)
+
+    print(f"完了: {out_file} を作成しました。")
+
+if __name__ == "__main__":
+    main()
+`;
+
+      function safeRead(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch (e) {
+          return fallback;
+        }
+      }
+
+      function safeWrite(key, value) {
+        try {
+          localStorage.setItem(key, JSON.stringify(value));
+        } catch (e) {
+          showToast("保存容量の上限に達したため一部保存できませんでした");
+        }
+      }
+
+      function parseIsoDurationToSec(input) {
+        if (typeof input === "number" && Number.isFinite(input)) return input;
+        if (typeof input !== "string") return 0;
+        const m = input.match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/i);
+        if (!m) return 0;
+        return (Number(m[1] || 0) * 3600) + (Number(m[2] || 0) * 60) + Number(m[3] || 0);
+      }
+
+      function formatDuration(sec) {
+        if (!sec || sec <= 0) return "";
+        const h = Math.floor(sec / 3600);
+        const m = Math.floor((sec % 3600) / 60);
+        const s = sec % 60;
+        if (h > 0) return h + ":" + String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+        return m + ":" + String(s).padStart(2, "0");
+      }
+
+      function formatViews(n) {
+        const num = Number(n || 0);
+        if (num >= 10000) return (num / 10000).toFixed(num >= 100000 ? 0 : 1) + "万回";
+        return num.toLocaleString("ja-JP") + "回";
+      }
+
+      function detectType(item, durationSec) {
+        const explicit = (item.type || "").toLowerCase();
+        if (explicit === "video" || explicit === "live" || explicit === "short") return explicit;
+        if (item.isLive || item.liveStreamingDetails) return "live";
+        if (durationSec > 0 && durationSec <= 180) return "short";
+        return "video";
+      }
+
+      function normalizeVideo(raw) {
+        const id = String(raw.id || raw.videoId || (raw.snippet && raw.snippet.resourceId && raw.snippet.resourceId.videoId) || "").trim();
+        if (!id) return null;
+        const title = String(raw.title || (raw.snippet && raw.snippet.title) || "無題の動画");
+        const publishedAt = String(raw.publishedAt || (raw.snippet && raw.snippet.publishedAt) || "2026-01-01T00:00:00Z");
+        const views = Number(raw.views ?? (raw.statistics && raw.statistics.viewCount) ?? 0);
+        const durationSec = parseIsoDurationToSec(raw.durationSec ?? raw.duration ?? (raw.contentDetails && raw.contentDetails.duration));
+        const type = detectType(raw, durationSec);
+        const thumb = raw.thumbnail || (raw.snippet && raw.snippet.thumbnails && raw.snippet.thumbnails.medium && raw.snippet.thumbnails.medium.url) || "";
+        return { id, title, publishedAt, views, durationSec, type, thumb };
+      }
+
+      function buildSampleChannel() {
+        const videos = [];
+        const years = [2024, 2025, 2026];
+        const topics = [
+          "Pixel 8a 長期レビュー", "Windows作業効率ワザ", "ローカルLLM構築", "ガジェット机ツアー",
+          "動画編集の自動化", "キーボード比較", "API活用レシピ", "バックアップ設計",
+          "雑談ライブ配信", "質問回答ライブ", "1分小技ショート", "便利拡張機能ショート"
+        ];
+        let seed = 1;
+        years.forEach((yr) => {
+          for (let mo = 1; mo <= 12; mo++) {
+            for (let i = 0; i < 12; i++) {
+              const type = i === 8 || i === 9 ? "live" : (i >= 10 ? "short" : "video");
+              const durationSec = type === "live" ? 3600 + (i * 420) : (type === "short" ? 35 + (i * 4) : 480 + (i * 95));
+              const views = Math.floor(((12 - i) * 18000) + ((yr - 2023) * 9000) + ((mo * 1300) % 7000) + (type === "short" ? 45000 : 0));
+              const day = String(Math.min(28, 2 + i * 2)).padStart(2, "0");
+              const mm = String(mo).padStart(2, "0");
+              videos.push({
+                id: "sample_" + yr + "_" + mm + "_" + i + "_" + (seed++),
+                title: yr + "年" + mo + "月 " + topics[i % topics.length] + " #" + (i + 1),
+                publishedAt: yr + "-" + mm + "-" + day + "T12:00:00Z",
+                views,
+                durationSec,
+                type,
+                thumb: ""
+              });
+            }
+          }
+        });
+        return {
+          channelKey: "sample_tech_archive",
+          channelId: "",
+          channelName: "Tech Archive Lab (サンプル)",
+          channelThumb: "",
+          sourceQuery: "",
+          videos
+        };
+      }
+
+      // 複数チャンネル管理の初期化（旧バージョンからの移行対応）
+      function loadInitialChannels() {
+        let map = safeRead(STORAGE_KEYS.channels, null);
+        if (map && typeof map === "object" && Object.keys(map).length > 0) return map;
+        const legacy = safeRead(STORAGE_KEYS.legacyChannel, null);
+        map = {};
+        if (legacy && Array.isArray(legacy.videos) && legacy.videos.length > 0) {
+          const key = legacy.channelId || ("ch_" + Date.now());
+          map[key] = {
+            channelKey: key,
+            channelId: legacy.channelId || "",
+            channelName: legacy.channelName || "保存済みチャンネル",
+            sourceQuery: legacy.sourceQuery || "",
+            videos: legacy.videos
+          };
+        } else {
+          const sample = buildSampleChannel();
+          map[sample.channelKey] = sample;
+        }
+        safeWrite(STORAGE_KEYS.channels, map);
+        return map;
+      }
+
+      let channelsMap = loadInitialChannels();
+      let activeChannelKey = safeRead(STORAGE_KEYS.activeChannelId, "");
+      if (!channelsMap[activeChannelKey]) {
+        activeChannelKey = Object.keys(channelsMap)[0];
+        safeWrite(STORAGE_KEYS.activeChannelId, activeChannelKey);
+      }
+
+      let watchedSet = new Set(safeRead(STORAGE_KEYS.watched, []));
+      let queueList = safeRead(STORAGE_KEYS.queue, []);
+      let state = {
+        year: null,
+        tier: "1-4",
+        type: "all",
+        dur: "all",
+        timeOrder: "asc",
+        sortMode: "date",
+        unwatchedOnly: false
+      };
+
+      const el = {
+        brandBadge: document.getElementById("brandBadge"),
+        channelName: document.getElementById("channelName"),
+        channelMeta: document.getElementById("channelMeta"),
+        channelSwitcher: document.getElementById("channelSwitcher"),
+        yearTabs: document.getElementById("yearTabs"),
+        tierTabs: document.getElementById("tierTabs"),
+        typeTabs: document.getElementById("typeTabs"),
+        durationTabs: document.getElementById("durationTabs"),
+        timeOrderTabs: document.getElementById("timeOrderTabs"),
+        sortModeTabs: document.getElementById("sortModeTabs"),
+        unwatchedOnlyBtn: document.getElementById("unwatchedOnlyBtn"),
+        summaryMain: document.getElementById("summaryMain"),
+        summarySub: document.getElementById("summarySub"),
+        content: document.getElementById("content"),
+        themeToggle: document.getElementById("themeToggle"),
+        queueBar: document.getElementById("queueBar"),
+        queueCount: document.getElementById("queueCount"),
+        importModal: document.getElementById("importModal"),
+        jsonInput: document.getElementById("jsonInput"),
+        apiKeyInput: document.getElementById("apiKeyInput"),
+        saveApiKey: document.getElementById("saveApiKey"),
+        channelQueryInput: document.getElementById("channelQueryInput"),
+        maxVideosSelect: document.getElementById("maxVideosSelect"),
+        maxVideosHint: document.getElementById("maxVideosHint"),
+        dateFromInput: document.getElementById("dateFromInput"),
+        dateToInput: document.getElementById("dateToInput"),
+        quotaEstimateBox: document.getElementById("quotaEstimateBox"),
+        fetchApiBtn: document.getElementById("fetchApiBtn"),
+        apiStatus: document.getElementById("apiStatus"),
+        toast: document.getElementById("toast")
+      };
+
+      function getCurrentChannel() {
+        return channelsMap[activeChannelKey] || buildSampleChannel();
+      }
+
+      function persistChannels() {
+        safeWrite(STORAGE_KEYS.channels, channelsMap);
+        safeWrite(STORAGE_KEYS.activeChannelId, activeChannelKey);
+      }
+
+      function showToast(msg) {
+        el.toast.textContent = msg;
+        el.toast.classList.add("show");
+        setTimeout(() => el.toast.classList.remove("show"), 2400);
+      }
+
+      function setApiStatus(msg) {
+        el.apiStatus.textContent = msg;
+        el.apiStatus.classList.toggle("show", Boolean(msg));
+      }
+
+      function applyTheme(theme) {
+        const next = theme === "dark" ? "dark" : "light";
+        document.documentElement.setAttribute("data-theme", next);
+        el.themeToggle.textContent = next === "dark" ? "ライト" : "ダーク";
+        safeWrite(STORAGE_KEYS.theme, next);
+      }
+
+      function updatePeriodUiAndQuota() {
+        const hasDate = Boolean(el.dateFromInput.value.trim() || el.dateToInput.value.trim());
+        el.maxVideosSelect.disabled = hasDate;
+        if (hasDate) {
+          el.maxVideosHint.textContent = "期間が指定されているため、件数上限は無効（期間内の全件取得）です。";
+        } else {
+          el.maxVideosHint.textContent = "期間を入力すると自動で無効（期間内の全件取得）になります。";
+        }
+
+        const q = el.channelQueryInput.value.trim();
+        const isSearch = q && !/^UC[\w-]{20,}$/.test(q) && !q.startsWith("@") && !/youtube\.com\/(@|channel\/)/i.test(q);
+        const resolveCost = isSearch ? 101 : 1;
+
+        if (hasDate) {
+          el.quotaEstimateBox.textContent =
+            "消費クオータ目安：チャンネル特定 約" + resolveCost +
+            " ＋ 遡り走査（50件ごと1）＋ 期間内詳細取得（50件ごと1）。※過去年ほどページ走査が増えます。";
+        } else {
+          const limit = Number(el.maxVideosSelect.value || 0);
+          if (limit === 0) {
+            el.quotaEstimateBox.textContent =
+              "消費クオータ目安：約" + resolveCost + " ＋（総動画数 ÷ 50）× 2。例：1,000本なら約41クオータ（1日10,000の約0.4%）。";
+          } else {
+            const pages = Math.ceil(limit / 50);
+            const total = resolveCost + pages * 2;
+            const pct = ((total / 10000) * 100).toFixed(2);
+            el.quotaEstimateBox.textContent =
+              "消費クオータ目安：約" + total + " クオータ（1日10,000の約" + pct + "%）";
+          }
+        }
+      }
+
+      function matchDurationFilter(sec) {
+        if (state.dur === "all") return true;
+        if (state.dur === "0-180") return sec <= 180;
+        if (state.dur === "180-900") return sec > 180 && sec <= 900;
+        if (state.dur === "900-3600") return sec > 900 && sec <= 3600;
+        if (state.dur === "3600-") return sec > 3600;
+        return true;
+      }
+
+      function getYears() {
+        const ch = getCurrentChannel();
+        const s = new Set();
+        ch.videos.forEach((v) => {
+          const y = Number(String(v.publishedAt).slice(0, 4));
+          if (y >= 2000 && y <= 2100) s.add(y);
+        });
+        return Array.from(s).sort((a, b) => state.timeOrder === "asc" ? a - b : b - a);
+      }
+
+      function ensureValidYear() {
+        const years = getYears();
+        if (years.length === 0) {
+          state.year = null;
+          return [];
+        }
+        if (!years.includes(state.year)) state.year = years[0];
+        return years;
+      }
+
+      function getMonthDateRange(year, month) {
+        const mm = String(month).padStart(2, "0");
+        const lastDay = new Date(year, month, 0).getDate();
+        return year + "-" + mm + "-01 〜 " + year + "-" + mm + "-" + String(lastDay).padStart(2, "0");
+      }
+
+      function getOrderedMonths() {
+        const arr = [];
+        if (state.timeOrder === "asc") {
+          for (let m = 1; m <= 12; m++) arr.push(m);
+        } else {
+          for (let m = 12; m >= 1; m--) arr.push(m);
+        }
+        return arr;
+      }
+
+      function getFilteredSliceForMonth(year, month) {
+        const ch = getCurrentChannel();
+        const prefix = year + "-" + String(month).padStart(2, "0");
+        const ranked = ch.videos
+          .filter((v) => String(v.publishedAt).startsWith(prefix))
+          .filter((v) => state.type === "all" || v.type === state.type)
+          .filter((v) => matchDurationFilter(v.durationSec))
+          .sort((a, b) => b.views - a.views)
+          .map((v, idx) => ({ video: v, rank: idx + 1 }));
+
+        const [start, end] = TIERS[state.tier] || [0, 4];
+        let sliced = ranked.slice(start, end);
+
+        if (state.unwatchedOnly) {
+          sliced = sliced.filter((e) => !watchedSet.has(e.video.id));
+        }
+
+        if (state.sortMode === "date") {
+          sliced.sort((a, b) => {
+            const cmp = String(a.video.publishedAt).localeCompare(String(b.video.publishedAt));
+            return state.timeOrder === "asc" ? cmp : -cmp;
+          });
+        }
+
+        return {
+          totalInMonth: ranked.length,
+          entries: sliced,
+          startRank: start + 1,
+          endRank: start + Math.min(4, Math.max(0, ranked.length - start))
+        };
+      }
+
+      function getCurrentVisibleEntries() {
+        if (!state.year) return [];
+        const result = [];
+        getOrderedMonths().forEach((m) => {
+          const { entries } = getFilteredSliceForMonth(state.year, m);
+          entries.forEach((e) => result.push({ ...e, month: m }));
+        });
+        return result;
+      }
+
+      function renderChannelSwitcher() {
+        const keys = Object.keys(channelsMap);
+        el.channelSwitcher.innerHTML = "";
+        keys.forEach((k) => {
+          const ch = channelsMap[k];
+          const opt = document.createElement("option");
+          opt.value = k;
+          opt.textContent = ch.channelName + " (" + ch.videos.length + "本)";
+          if (k === activeChannelKey) opt.selected = true;
+          el.channelSwitcher.appendChild(opt);
+        });
+      }
+
+      function renderYearTabs(years) {
+        el.yearTabs.innerHTML = '<span class="tab-label">年:</span>';
+        years.forEach((yr) => {
+          let total = 0;
+          let watched = 0;
+          for (let m = 1; m <= 12; m++) {
+            const ch = getCurrentChannel();
+            const prefix = yr + "-" + String(m).padStart(2, "0");
+            const ranked = ch.videos
+              .filter((v) => String(v.publishedAt).startsWith(prefix))
+              .filter((v) => state.type === "all" || v.type === state.type)
+              .filter((v) => matchDurationFilter(v.durationSec))
+              .sort((a, b) => b.views - a.views);
+            const [start, end] = TIERS[state.tier] || [0, 4];
+            const slice = ranked.slice(start, end);
+            total += slice.length;
+            watched += slice.filter((v) => watchedSet.has(v.id)).length;
+          }
+          const pct = total > 0 ? Math.round((watched / total) * 100) : 0;
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "year-tab" + (yr === state.year ? " active" : "");
+          btn.innerHTML =
+            '<span class="yr-title">' + yr + '年</span>' +
+            '<span class="yr-meta">' + watched + '/' + total + '</span>' +
+            '<span class="mini-bar"><span style="width:' + pct + '%"></span></span>';
+          btn.addEventListener("click", () => { state.year = yr; render(); });
+          el.yearTabs.appendChild(btn);
+        });
+      }
+
+      function renderQueueBar() {
+        if (queueList.length > 0) {
+          el.queueBar.style.display = "flex";
+          el.queueCount.textContent = String(queueList.length);
+        } else {
+          el.queueBar.style.display = "none";
+        }
+      }
+
+      function openPlaylistUrl(ids) {
+        const validIds = ids.filter((id) => !id.startsWith("sample_")).slice(0, 50);
+        if (validIds.length === 0) {
+          showToast("サンプル動画のためURL生成対象がありません");
+          return;
+        }
+        const url = "https://www.youtube.com/watch_videos?video_ids=" + validIds.join(",");
+        window.open(url, "_blank", "noopener,noreferrer");
+      }
+
+      function typeLabel(t) {
+        if (t === "live") return "ライブ/プレミア";
+        if (t === "short") return "ショート";
+        return "通常動画";
+      }
+
+      function render() {
+        const ch = getCurrentChannel();
+        const years = ensureValidYear();
+        const allDates = ch.videos
+          .map((v) => String(v.publishedAt).slice(0, 10))
+          .filter(Boolean)
+          .sort();
+        const dataRangeText = allDates.length ? (allDates[0] + " 〜 " + allDates[allDates.length - 1]) : "なし";
+
+        if (ch.channelThumb) {
+          el.brandBadge.classList.add("has-icon");
+          el.brandBadge.innerHTML = '<img src="' + ch.channelThumb + '" alt="" />';
+        } else {
+          el.brandBadge.classList.remove("has-icon");
+          el.brandBadge.textContent = "▶";
+        }
+        el.channelName.textContent = ch.channelName || "チャンネルアーカイブ";
+        el.channelMeta.textContent = "登録 " + ch.videos.length + "本 / 取得範囲: " + dataRangeText;
+
+        renderChannelSwitcher();
+        renderYearTabs(years);
+
+        Array.from(el.tierTabs.querySelectorAll("button")).forEach((b) => {
+          b.classList.toggle("active", b.dataset.tier === state.tier);
+        });
+        Array.from(el.typeTabs.querySelectorAll("button")).forEach((b) => {
+          b.classList.toggle("active", b.dataset.type === state.type);
+        });
+        Array.from(el.durationTabs.querySelectorAll("button")).forEach((b) => {
+          b.classList.toggle("active", b.dataset.dur === state.dur);
+        });
+        Array.from(el.timeOrderTabs.querySelectorAll("button")).forEach((b) => {
+          b.classList.toggle("active", b.dataset.order === state.timeOrder);
+        });
+        Array.from(el.sortModeTabs.querySelectorAll("button")).forEach((b) => {
+          b.classList.toggle("active", b.dataset.sort === state.sortMode);
+        });
+        el.unwatchedOnlyBtn.classList.toggle("active", state.unwatchedOnly);
+
+        const visible = getCurrentVisibleEntries();
+        const watchedCount = visible.filter((x) => watchedSet.has(x.video.id)).length;
+        const orderLabel = state.timeOrder === "asc" ? "古い順" : "新しい順";
+        const sortLabel = state.sortMode === "rank" ? "順位順" : "投稿順";
+        const typeText = state.type === "all" ? "全種別" : typeLabel(state.type);
+
+        if (state.year) {
+          el.summaryMain.textContent =
+            "取得範囲: " + dataRangeText + "（全" + ch.videos.length + "本） / 月ごとの再生数 " + state.tier + "位 / 表示 " + visible.length + "本" +
+            (state.unwatchedOnly ? "（未視聴のみ）" : "（視聴済み " + watchedCount + "本）");
+          el.summarySub.textContent =
+            "対象年: " + state.year + "年 ・ 種別: " + typeText + " ・ 表示順: " + orderLabel + " ・ 月内: " + sortLabel;
+        } else {
+          el.summaryMain.textContent = "表示できる動画データがありません";
+          el.summarySub.textContent = "";
+        }
+
+        el.content.innerHTML = "";
+        if (!state.year || visible.length === 0) {
+          el.content.innerHTML = '<div class="empty-state">この条件に一致する動画がありません。フィルター（種別・長さ・未視聴のみ）を切り替えてみてください。</div>';
+          renderQueueBar();
+          return;
+        }
+
+        getOrderedMonths().forEach((m) => {
+          const { entries, startRank, endRank, totalInMonth } = getFilteredSliceForMonth(state.year, m);
+          if (entries.length === 0) return;
+
+          const monthDates = entries.map((e) => String(e.video.publishedAt).slice(0, 10)).sort();
+          const actualRange = monthDates[0] + " 〜 " + monthDates[monthDates.length - 1];
+
+          const sec = document.createElement("section");
+          sec.className = "month-section";
+
+          const header = document.createElement("div");
+          header.className = "month-header";
+          header.innerHTML =
+            "<h2>" + state.year + "年" + m + "月</h2>" +
+            '<span class="month-meta">' +
+              "対象月: " + getMonthDateRange(state.year, m) +
+              " ｜ 抽出: 全" + totalInMonth + "本中 " + startRank + "〜" + endRank + "位" +
+              "（投稿日: " + actualRange + "）" +
+            "</span>";
+          sec.appendChild(header);
+
+          const grid = document.createElement("div");
+          grid.className = "grid";
+
+          entries.forEach(({ video: v, rank }) => {
+            const isWatched = watchedSet.has(v.id);
+            const isQueued = queueList.includes(v.id);
+            const card = document.createElement("article");
+            card.className = "card" + (isWatched ? " watched" : "");
+
+            const ytUrl = v.id.startsWith("sample_")
+              ? "https://www.youtube.com/"
+              : "https://www.youtube.com/watch?v=" + encodeURIComponent(v.id);
+
+            const thumbHtml = v.thumb
+              ? '<img src="' + v.thumb + '" alt="" loading="lazy" />'
+              : "<span>YouTube Video</span>";
+
+            const durHtml = v.durationSec > 0
+              ? '<span class="duration-badge">' + formatDuration(v.durationSec) + "</span>"
+              : "";
+
+            card.innerHTML =
+              '<a class="thumb" href="' + ytUrl + '" target="_blank" rel="noopener noreferrer">' +
+                thumbHtml +
+                '<span class="rank-badge">#' + rank + "</span>" +
+                durHtml +
+              "</a>" +
+              '<div class="card-body">' +
+                '<div class="badges-row">' +
+                  '<span class="type-badge type-' + v.type + '">' + typeLabel(v.type) + "</span>" +
+                "</div>" +
+                '<h3 class="card-title"><a href="' + ytUrl + '" target="_blank" rel="noopener noreferrer"></a></h3>' +
+                '<div class="card-meta">' + formatViews(v.views) + " ・ " + String(v.publishedAt).slice(0, 10) + "</div>" +
+                '<div class="card-actions">' +
+                  '<button type="button" class="watch-btn' + (isWatched ? " is-watched" : "") + '">' + (isWatched ? "視聴済み" : "見た") + "</button>" +
+                  '<button type="button" class="queue-btn' + (isQueued ? " is-queued" : "") + '">' + (isQueued ? "リスト済" : "＋リスト") + "</button>" +
+                "</div>" +
+              "</div>";
+
+            card.querySelector(".card-title a").textContent = v.title;
+
+            card.querySelector(".watch-btn").addEventListener("click", () => {
+              if (watchedSet.has(v.id)) watchedSet.delete(v.id);
+              else watchedSet.add(v.id);
+              safeWrite(STORAGE_KEYS.watched, Array.from(watchedSet));
+              render();
+            });
+
+            card.querySelector(".queue-btn").addEventListener("click", () => {
+              if (queueList.includes(v.id)) queueList = queueList.filter((id) => id !== v.id);
+              else queueList.push(v.id);
+              safeWrite(STORAGE_KEYS.queue, queueList);
+              render();
+            });
+
+            grid.appendChild(card);
+          });
+
+          sec.appendChild(grid);
+          el.content.appendChild(sec);
+        });
+
+        renderQueueBar();
+      }
+
+      // YouTube Data API v3 helpers
+      function parseChannelInput(raw) {
+        const s = raw.trim();
+        if (!s) return { kind: "empty", value: "" };
+        if (/^UC[\w-]{20,}$/.test(s)) return { kind: "id", value: s };
+        const idMatch = s.match(/youtube\.com\/channel\/(UC[\w-]+)/i);
+        if (idMatch) return { kind: "id", value: idMatch[1] };
+        const handleUrlMatch = s.match(/youtube\.com\/@([^/?#]+)/i);
+        if (handleUrlMatch) return { kind: "handle", value: "@" + decodeURIComponent(handleUrlMatch[1]) };
+        if (s.startsWith("@")) return { kind: "handle", value: s };
+        return { kind: "search", value: s };
+      }
+
+      async function ytFetchJson(url) {
+        const res = await fetch(url);
+        const data = await res.json();
+        if (!res.ok) {
+          const msg = (data && data.error && data.error.message) ? data.error.message : ("HTTP " + res.status);
+          throw new Error(msg);
+        }
+        return data;
+      }
+
+      async function resolveChannel(apiKey, rawQuery) {
+        const parsed = parseChannelInput(rawQuery);
+        if (parsed.kind === "empty") throw new Error("チャンネルを入力してください");
+
+        if (parsed.kind === "id") {
+          const url = "https://www.googleapis.com/youtube/v3/channels?part=snippet,contentDetails&id=" +
+            encodeURIComponent(parsed.value) + "&key=" + encodeURIComponent(apiKey);
+          const data = await ytFetchJson(url);
+          if (!data.items || !data.items[0]) throw new Error("指定されたチャンネルIDが見つかりません");
+          return { channel: data.items[0], quotaUsed: 1 };
+        }
+
+        if (parsed.kind === "handle") {
+          const url = "https://www.googleapis.com/youtube/v3/channels?part=snippet,contentDetails&forHandle=" +
+            encodeURIComponent(parsed.value) + "&key=" + encodeURIComponent(apiKey);
+          const data = await ytFetchJson(url);
+          if (!data.items || !data.items[0]) throw new Error("指定されたハンドルが見つかりません");
+          return { channel: data.items[0], quotaUsed: 1 };
+        }
+
+        const sUrl = "https://www.googleapis.com/youtube/v3/search?part=snippet&type=channel&maxResults=1&q=" +
+          encodeURIComponent(parsed.value) + "&key=" + encodeURIComponent(apiKey);
+        const sData = await ytFetchJson(sUrl);
+        const foundId = sData.items && sData.items[0] && sData.items[0].id && sData.items[0].id.channelId;
+        if (!foundId) throw new Error("チャンネルが見つかりませんでした（@ハンドルまたはチャンネルIDの入力をおすすめします）");
+        const cUrl = "https://www.googleapis.com/youtube/v3/channels?part=snippet,contentDetails&id=" +
+          encodeURIComponent(foundId) + "&key=" + encodeURIComponent(apiKey);
+        const cData = await ytFetchJson(cUrl);
+        if (!cData.items || !cData.items[0]) throw new Error("チャンネル詳細の取得に失敗しました");
+        return { channel: cData.items[0], quotaUsed: 101 };
+      }
+
+      async function fetchVideosCore(apiKey, query, options) {
+        let quotaUsed = 0;
+        const resolved = await resolveChannel(apiKey, query);
+        const ch = resolved.channel;
+        quotaUsed += resolved.quotaUsed;
+        const chTitle = ch.snippet && ch.snippet.title ? ch.snippet.title : query;
+        const chId = ch.id || "";
+        const chThumbs = (ch.snippet && ch.snippet.thumbnails) || {};
+        const chThumb = (chThumbs.default && chThumbs.default.url) || (chThumbs.medium && chThumbs.medium.url) || (chThumbs.high && chThumbs.high.url) || "";
+        const uploadsId = ch.contentDetails && ch.contentDetails.relatedPlaylists && ch.contentDetails.relatedPlaylists.uploads;
+        if (!uploadsId) throw new Error("アップロード動画のプレイリストIDが取得できませんでした");
+
+        const dateFrom = options.dateFrom || "";
+        const dateTo = options.dateTo || "";
+        const maxVideos = options.maxVideos || 0;
+        const onProgress = options.onProgress || function () {};
+
+        const videoIds = [];
+        let pageToken = "";
+        let scanned = 0;
+        let olderStreak = 0;
+        const OLDER_STREAK_LIMIT = 25;
+
+        while (true) {
+          const pUrl = "https://www.googleapis.com/youtube/v3/playlistItems?part=contentDetails&maxResults=50&playlistId=" +
+            encodeURIComponent(uploadsId) +
+            (pageToken ? "&pageToken=" + encodeURIComponent(pageToken) : "") +
+            "&key=" + encodeURIComponent(apiKey);
+          const pData = await ytFetchJson(pUrl);
+          quotaUsed += 1;
+          const items = pData.items || [];
+          if (items.length === 0) break;
+
+          let reachedLimit = false;
+          for (let i = 0; i < items.length; i++) {
+            const cd = items[i].contentDetails || {};
+            const vid = cd.videoId;
+            const pubDate = String(cd.videoPublishedAt || "").slice(0, 10);
+            scanned++;
+            if (!vid) continue;
+
+            if (dateTo && pubDate && pubDate > dateTo) continue;
+            if (dateFrom && pubDate && pubDate < dateFrom) {
+              olderStreak++;
+              if (olderStreak >= OLDER_STREAK_LIMIT) {
+                reachedLimit = true;
+                break;
+              }
+              continue;
+            }
+
+            olderStreak = 0;
+            videoIds.push(vid);
+
+            if (maxVideos > 0 && videoIds.length >= maxVideos) {
+              reachedLimit = true;
+              break;
+            }
+          }
+
+          onProgress("動画IDを収集中... (走査 " + scanned + "件 / 対象 " + videoIds.length + "件)");
+          if (reachedLimit || !pData.nextPageToken) break;
+          pageToken = pData.nextPageToken;
+        }
+
+        const normalized = [];
+        for (let i = 0; i < videoIds.length; i += 50) {
+          const chunk = videoIds.slice(i, i + 50);
+          const vUrl = "https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics,contentDetails,liveStreamingDetails&id=" +
+            encodeURIComponent(chunk.join(",")) + "&key=" + encodeURIComponent(apiKey);
+          const vData = await ytFetchJson(vUrl);
+          quotaUsed += 1;
+          (vData.items || []).forEach((item) => {
+            const v = normalizeVideo(item);
+            if (!v) return;
+            const d = String(v.publishedAt).slice(0, 10);
+            if (dateFrom && d < dateFrom) return;
+            if (dateTo && d > dateTo) return;
+            normalized.push(v);
+          });
+          onProgress("再生数・種別を取得中... (" + Math.min(i + 50, videoIds.length) + " / " + videoIds.length + "件)");
+        }
+
+        return { channelId: chId, channelName: chTitle, channelThumb: chThumb, videos: normalized, quotaUsed: quotaUsed };
+      }
+
+      async function fetchChannelFromApi() {
+        const apiKey = el.apiKeyInput.value.trim();
+        const query = el.channelQueryInput.value.trim();
+        const dateFrom = el.dateFromInput.value.trim();
+        const dateTo = el.dateToInput.value.trim();
+        const hasDate = Boolean(dateFrom || dateTo);
+        const maxVideos = hasDate ? 0 : Number(el.maxVideosSelect.value || 0);
+
+        if (!apiKey) { setApiStatus("エラー: APIキーを入力してください。"); return; }
+        if (!query) { setApiStatus("エラー: チャンネルを入力してください。"); return; }
+        if (dateFrom && dateTo && dateFrom > dateTo) {
+          setApiStatus("エラー: 開始日は終了日以前の日付を指定してください。");
+          return;
+        }
+
+        if (el.saveApiKey.checked) safeWrite(STORAGE_KEYS.apiKey, apiKey);
+        else { try { localStorage.removeItem(STORAGE_KEYS.apiKey); } catch (e) {} }
+
+        el.fetchApiBtn.disabled = true;
+        try {
+          setApiStatus("チャンネル情報を取得中...");
+          const res = await fetchVideosCore(apiKey, query, {
+            dateFrom, dateTo, maxVideos,
+            onProgress: setApiStatus
+          });
+          if (res.videos.length === 0) throw new Error("指定した条件・期間に一致する動画が見つかりませんでした");
+
+          const key = res.channelId || ("ch_" + Date.now());
+          channelsMap[key] = {
+            channelKey: key,
+            channelId: res.channelId,
+            channelName: res.channelName,
+            channelThumb: res.channelThumb || "",
+            sourceQuery: query,
+            videos: res.videos
+          };
+          activeChannelKey = key;
+          persistChannels();
+          state.year = null;
+          setApiStatus("");
+          el.importModal.classList.remove("open");
+          showToast(res.channelName + " の動画 " + res.videos.length + "本を保存しました（消費: 約" + res.quotaUsed + " クオータ）");
+          render();
+        } catch (err) {
+          setApiStatus("取得エラー: " + err.message);
+        } finally {
+          el.fetchApiBtn.disabled = false;
+        }
+      }
+
+      async function runDiffUpdate() {
+        const ch = getCurrentChannel();
+        if (!ch || ch.channelKey === "sample_tech_archive") {
+          showToast("サンプルチャンネルは差分更新できません");
+          return;
+        }
+        const apiKey = el.apiKeyInput.value.trim() || safeRead(STORAGE_KEYS.apiKey, "");
+        if (!apiKey) {
+          el.importModal.classList.add("open");
+          setApiStatus("差分更新するにはAPIキーを入力して保存してください。");
+          return;
+        }
+        const query = ch.channelId || ch.sourceQuery;
+        if (!query) {
+          showToast("チャンネルIDが不明なため差分更新できません");
+          return;
+        }
+        const latestDate = ch.videos
+          .map((v) => String(v.publishedAt).slice(0, 10))
+          .filter(Boolean)
+          .sort()
+          .pop() || "";
+
+        showToast("新着動画を確認中...");
+        try {
+          const res = await fetchVideosCore(apiKey, query, {
+            dateFrom: latestDate,
+            dateTo: "",
+            maxVideos: 200
+          });
+          const existingMap = new Map(ch.videos.map((v) => [v.id, v]));
+          let added = 0;
+          res.videos.forEach((v) => {
+            if (!existingMap.has(v.id)) added++;
+            existingMap.set(v.id, v);
+          });
+          ch.videos = Array.from(existingMap.values());
+          if (res.channelThumb) ch.channelThumb = res.channelThumb;
+          channelsMap[activeChannelKey] = ch;
+          persistChannels();
+          showToast("差分更新完了：新着 " + added + "本追加（合計 " + ch.videos.length + "本 / 消費: 約" + res.quotaUsed + " クオータ）");
+          render();
+        } catch (err) {
+          showToast("差分更新エラー: " + err.message);
+        }
+      }
+
+      function exportCurrentJson() {
+        const ch = getCurrentChannel();
+        const payload = {
+          channelId: ch.channelId || "",
+          channelName: ch.channelName,
+          channelThumb: ch.channelThumb || "",
+          sourceQuery: ch.sourceQuery || "",
+          exportedAt: new Date().toISOString(),
+          watchedIds: Array.from(watchedSet),
+          videos: ch.videos
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        const safeName = (ch.channelName || "channel").replace(/[\/:*?"<>|]/g, "_");
+        a.download = safeName + "_backup.json";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast("JSONバックアップを保存しました");
+      }
+
+      // Events
+      el.channelSwitcher.addEventListener("change", () => {
+        activeChannelKey = el.channelSwitcher.value;
+        persistChannels();
+        state.year = null;
+        render();
+      });
+
+      el.themeToggle.addEventListener("click", () => {
+        const cur = document.documentElement.getAttribute("data-theme");
+        applyTheme(cur === "dark" ? "light" : "dark");
+      });
+
+      el.tierTabs.addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-tier]");
+        if (!btn) return;
+        state.tier = btn.dataset.tier;
+        render();
+      });
+
+      el.typeTabs.addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-type]");
+        if (!btn) return;
+        state.type = btn.dataset.type;
+        render();
+      });
+
+      el.durationTabs.addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-dur]");
+        if (!btn) return;
+        state.dur = btn.dataset.dur;
+        render();
+      });
+
+      el.timeOrderTabs.addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-order]");
+        if (!btn) return;
+        state.timeOrder = btn.dataset.order;
+        render();
+      });
+
+      el.sortModeTabs.addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-sort]");
+        if (!btn) return;
+        state.sortMode = btn.dataset.sort;
+        render();
+      });
+
+      el.unwatchedOnlyBtn.addEventListener("click", () => {
+        state.unwatchedOnly = !state.unwatchedOnly;
+        render();
+      });
+
+      document.getElementById("resetWatchedYear").addEventListener("click", () => {
+        const visible = getCurrentVisibleEntries();
+        if (visible.length === 0) return;
+        visible.forEach((x) => watchedSet.delete(x.video.id));
+        safeWrite(STORAGE_KEYS.watched, Array.from(watchedSet));
+        showToast("表示中の視聴済みをリセットしました");
+        render();
+      });
+
+      document.getElementById("diffUpdateBtn").addEventListener("click", runDiffUpdate);
+      document.getElementById("exportJsonBtn").addEventListener("click", exportCurrentJson);
+      document.getElementById("exportJsonModalBtn").addEventListener("click", exportCurrentJson);
+
+      document.getElementById("openUnwatchedPlaylist").addEventListener("click", () => {
+        const ids = getCurrentVisibleEntries()
+          .filter((x) => !watchedSet.has(x.video.id))
+          .map((x) => x.video.id);
+        openPlaylistUrl(ids);
+      });
+
+      document.getElementById("openQueuePlaylist").addEventListener("click", () => openPlaylistUrl(queueList));
+
+      document.getElementById("clearQueue").addEventListener("click", () => {
+        queueList = [];
+        safeWrite(STORAGE_KEYS.queue, queueList);
+        renderQueueBar();
+        render();
+      });
+
+      // Modal controls
+      document.getElementById("modalTabs").addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-panel]");
+        if (!btn) return;
+        Array.from(document.querySelectorAll("#modalTabs button")).forEach((b) => {
+          b.classList.toggle("active", b === btn);
+        });
+        document.getElementById("apiPanel").style.display = btn.dataset.panel === "apiPanel" ? "block" : "none";
+        document.getElementById("jsonPanel").style.display = btn.dataset.panel === "jsonPanel" ? "block" : "none";
+      });
+
+      function closeModal() { el.importModal.classList.remove("open"); }
+
+      document.getElementById("openImportBtn").addEventListener("click", () => {
+        updatePeriodUiAndQuota();
+        el.importModal.classList.add("open");
+      });
+      document.getElementById("closeImportBtn").addEventListener("click", closeModal);
+      document.getElementById("closeImportBtnApi").addEventListener("click", closeModal);
+      el.importModal.addEventListener("click", (e) => { if (e.target === el.importModal) closeModal(); });
+
+      el.dateFromInput.addEventListener("input", updatePeriodUiAndQuota);
+      el.dateToInput.addEventListener("input", updatePeriodUiAndQuota);
+      el.maxVideosSelect.addEventListener("change", updatePeriodUiAndQuota);
+      el.channelQueryInput.addEventListener("input", updatePeriodUiAndQuota);
+
+      document.getElementById("deleteChannelBtn").addEventListener("click", () => {
+        const keys = Object.keys(channelsMap);
+        if (keys.length <= 1) {
+          showToast("最低1つのチャンネルは残す必要があります");
+          return;
+        }
+        const targetName = (channelsMap[activeChannelKey] && channelsMap[activeChannelKey].channelName) || "表示中のチャンネル";
+        if (!window.confirm("「" + targetName + "」を保存済みリストから削除しますか？\n（ブラウザ内に保存された動画データのみ削除され、YouTube側のチャンネルには影響しません）")) {
+          return;
+        }
+        delete channelsMap[activeChannelKey];
+        activeChannelKey = Object.keys(channelsMap)[0];
+        persistChannels();
+        state.year = null;
+        closeModal();
+        showToast("チャンネルを削除しました");
+        render();
+      });
+
+      document.getElementById("loadSampleBtn").addEventListener("click", () => {
+        const sample = buildSampleChannel();
+        channelsMap[sample.channelKey] = sample;
+        activeChannelKey = sample.channelKey;
+        persistChannels();
+        state.year = null;
+        closeModal();
+        showToast("サンプルチャンネルを追加しました");
+        render();
+      });
+
+      el.fetchApiBtn.addEventListener("click", fetchChannelFromApi);
+
+      document.getElementById("downloadPyBtn").addEventListener("click", () => {
+        const blob = new Blob([FETCH_YT_PY], { type: "text/x-python;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "fetch_yt.py";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast("fetch_yt.py をダウンロードしました");
+      });
+
+      document.getElementById("copyPyBtn").addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(FETCH_YT_PY);
+          showToast("Pythonコードをコピーしました");
+        } catch (e) {
+          showToast("コピーに失敗しました（ダウンロードをご利用ください）");
+        }
+      });
+
+      document.getElementById("applyImportBtn").addEventListener("click", () => {
+        try {
+          const parsed = JSON.parse(el.jsonInput.value.trim());
+          const rawList = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.videos) ? parsed.videos : parsed.items);
+          if (!Array.isArray(rawList)) throw new Error("配列が見つかりません");
+          const normalized = rawList.map(normalizeVideo).filter(Boolean);
+          if (normalized.length === 0) throw new Error("有効な動画がありません");
+
+          if (!Array.isArray(parsed) && Array.isArray(parsed.watchedIds)) {
+            parsed.watchedIds.forEach((id) => watchedSet.add(String(id)));
+            safeWrite(STORAGE_KEYS.watched, Array.from(watchedSet));
+          }
+
+          const chId = (!Array.isArray(parsed) && parsed.channelId) ? String(parsed.channelId) : "";
+          const chName = (!Array.isArray(parsed) && parsed.channelName) ? String(parsed.channelName) : "インポート済みチャンネル";
+          const chThumb = (!Array.isArray(parsed) && parsed.channelThumb) ? String(parsed.channelThumb) : "";
+          const key = chId || ("ch_" + Date.now());
+          channelsMap[key] = {
+            channelKey: key,
+            channelId: chId,
+            channelName: chName,
+            channelThumb: chThumb,
+            sourceQuery: (!Array.isArray(parsed) && parsed.sourceQuery) ? String(parsed.sourceQuery) : chId,
+            videos: normalized
+          };
+          activeChannelKey = key;
+          persistChannels();
+          state.year = null;
+          closeModal();
+          showToast(chName + "（" + normalized.length + "本）を保存しました");
+          render();
+        } catch (err) {
+          showToast("JSON形式エラー: " + err.message);
+        }
+      });
+
+      async function loadDefaultJsonIfNeeded() {
+        const saved = safeRead(STORAGE_KEYS.channels, null);
+        const isOnlySample = saved && Object.keys(saved).length === 1 && saved["sample_tech_archive"];
+        if (saved && Object.keys(saved).length > 0 && !isOnlySample) {
+          return;
+        }
+        try {
+          const res = await fetch("./data.json", { cache: "no-store" });
+          if (!res.ok) return;
+          const parsed = await res.json();
+          const rawList = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.videos) ? parsed.videos : parsed.items);
+          if (!Array.isArray(rawList) || rawList.length === 0) return;
+          const normalized = rawList.map(normalizeVideo).filter(Boolean);
+          if (normalized.length === 0) return;
+
+          if (!Array.isArray(parsed) && Array.isArray(parsed.watchedIds)) {
+            parsed.watchedIds.forEach((id) => watchedSet.add(String(id)));
+            safeWrite(STORAGE_KEYS.watched, Array.from(watchedSet));
+          }
+
+          const chId = (!Array.isArray(parsed) && parsed.channelId) ? String(parsed.channelId) : "";
+          const chName = (!Array.isArray(parsed) && parsed.channelName) ? String(parsed.channelName) : "デフォルトチャンネル";
+          const chThumb = (!Array.isArray(parsed) && parsed.channelThumb) ? String(parsed.channelThumb) : "";
+          const key = chId || "default_channel";
+
+          channelsMap = {};
+          channelsMap[key] = {
+            channelKey: key,
+            channelId: chId,
+            channelName: chName,
+            channelThumb: chThumb,
+            sourceQuery: (!Array.isArray(parsed) && parsed.sourceQuery) ? String(parsed.sourceQuery) : chId,
+            videos: normalized
+          };
+          activeChannelKey = key;
+          persistChannels();
+          state.year = null;
+          render();
+          showToast(chName + "（" + normalized.length + "本）を自動読み込みしました");
+        } catch (e) {
+          // file:// で直接開いた場合などはサンプル表示のままにする
+        }
+      }
+
+      // Init
+      const pyPreview = document.getElementById("pyCodePreview");
+      if (pyPreview) pyPreview.textContent = FETCH_YT_PY;
+      const savedKey = safeRead(STORAGE_KEYS.apiKey, "");
+      if (savedKey) el.apiKeyInput.value = savedKey;
+      applyTheme(safeRead(STORAGE_KEYS.theme, "light"));
+      updatePeriodUiAndQuota();
+      render();
+      loadDefaultJsonIfNeeded();
+    })();
+  </script>
+</body>
+</html>

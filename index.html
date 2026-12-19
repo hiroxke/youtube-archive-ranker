@@ -1036,7 +1036,7 @@ if __name__ == "__main__":
         const views = Number(raw.views ?? (raw.statistics && raw.statistics.viewCount) ?? 0);
         const durationSec = parseIsoDurationToSec(raw.durationSec ?? raw.duration ?? (raw.contentDetails && raw.contentDetails.duration));
         const type = detectType(raw, durationSec);
-        const thumb = raw.thumbnail || (raw.snippet && raw.snippet.thumbnails && raw.snippet.thumbnails.medium && raw.snippet.thumbnails.medium.url) || "";
+        const thumb = raw.thumb || raw.thumbnail || (raw.snippet && raw.snippet.thumbnails && raw.snippet.thumbnails.medium && raw.snippet.thumbnails.medium.url) || "";
         return { id, title, publishedAt, views, durationSec, type, thumb };
       }
 

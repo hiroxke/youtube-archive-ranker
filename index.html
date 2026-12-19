@@ -694,6 +694,50 @@
       .modal { padding: 14px; }
       .modal-footer button { flex: 1 1 auto; }
     }
+    .to-top-btn {
+      position: fixed;
+      right: 16px;
+      bottom: 20px;
+      z-index: 29;
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      border-radius: 50%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16);
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px);
+      transition: opacity 0.2s, transform 0.2s, bottom 0.2s, background 0.15s;
+    }
+
+    .to-top-btn.show {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+
+    .to-top-btn.lift {
+      bottom: 72px;
+    }
+
+    @media (max-width: 640px) {
+      .to-top-btn {
+        right: 12px;
+        bottom: 16px;
+        width: 42px;
+        height: 42px;
+      }
+      .to-top-btn.lift {
+        bottom: 74px;
+      }
+    }
   </style>
 </head>
 <body>
@@ -871,7 +915,7 @@
       </div>
     </div>
   </div>
-
+　<button id="toTopBtn" class="to-top-btn" type="button" aria-label="一番上へ戻る" title="一番上へ戻る">↑</button>
   <div class="toast" id="toast"></div>
 
   <script>
@@ -2021,6 +2065,16 @@ if __name__ == "__main__":
           // file:// で直接開いた場合などはサンプル表示のままにする
         }
       }
+      const toTopBtn = document.getElementById("toTopBtn");
+      function updateToTopVisibility() {
+        const shouldShow = window.scrollY > 300;
+        toTopBtn.classList.toggle("show", shouldShow);
+        toTopBtn.classList.toggle("lift", queueList.length > 0);
+      }
+      window.addEventListener("scroll", updateToTopVisibility, { passive: true });
+      toTopBtn.addEventListener("click", () => {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
 
       // Init
       const pyPreview = document.getElementById("pyCodePreview");
